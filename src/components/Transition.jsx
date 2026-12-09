@@ -30,18 +30,13 @@ const TransitionComponent = ({ children }) => {
         onEntering={() => {
           toggleCompleted(false);
 
-          console.log("Entering", location.pathname);
-
           // Check if doors exist
           const doors = document.querySelectorAll(".door");
-          console.log("Found doors:", doors.length);
 
           if (doors.length === 0) {
-            console.log("No doors found, waiting...");
             // Wait a bit and try again
             setTimeout(() => {
               const delayedDoors = document.querySelectorAll(".door");
-              console.log("Delayed check - Found doors:", delayedDoors.length);
 
               if (delayedDoors.length > 0) {
                 // Clear any CSS transforms and set initial position

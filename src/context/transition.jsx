@@ -1,11 +1,13 @@
-import { createContext } from "react";
-import { useState } from "react";
+import { createContext, useCallback, useMemo, useRef, useState } from "react";
 
-const TransitionContext = createContext({ 
+const TransitionContext = createContext({
   completed: false,
   previousRoute: null,
   currentRoute: null,
-  isFromLoading: false
+  isFromLoading: false,
+  toggleCompleted: () => {},
+  updateRoute: () => {},
+  resetFromLoading: () => {},
 });
 
 export const TransitionProvider = ({ children }) => {
@@ -13,39 +15,52 @@ export const TransitionProvider = ({ children }) => {
   const [previousRoute, setPreviousRoute] = useState(null);
   const [currentRoute, setCurrentRoute] = useState(null);
   const [isFromLoading, setIsFromLoading] = useState(false);
+  const currentRouteRef = useRef(null);
 
-  const toggleCompleted = (value) => {
+  // Stable callbacks: consumers list these as effect dependencies, so a new
+  // function on every render would re-run those effects on every render.
+  const toggleCompleted = useCallback((value) => {
     setCompleted(value);
-  };
+  }, []);
 
-  const updateRoute = (newRoute) => {
-    setPreviousRoute(currentRoute);
+  const updateRoute = useCallback((newRoute) => {
+    const current = currentRouteRef.current;
+    if (current === newRoute) return;
+
+    currentRouteRef.current = newRoute;
+    setPreviousRoute(current);
     setCurrentRoute(newRoute);
-    
-    // Check if this is the first navigation from loading to home
-    if (previousRoute === null && newRoute === "/" && !currentRoute) {
-      setIsFromLoading(true);
-    } else {
-      setIsFromLoading(false);
-    }
-  };
+    // First navigation straight from the loading screen to home.
+    setIsFromLoading(current === null && newRoute === "/");
+  }, []);
 
-  const resetFromLoading = () => {
+  const resetFromLoading = useCallback(() => {
     setIsFromLoading(false);
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      toggleCompleted,
+      completed,
+      previousRoute,
+      currentRoute,
+      isFromLoading,
+      updateRoute,
+      resetFromLoading,
+    }),
+    [
+      toggleCompleted,
+      completed,
+      previousRoute,
+      currentRoute,
+      isFromLoading,
+      updateRoute,
+      resetFromLoading,
+    ],
+  );
 
   return (
-    <TransitionContext.Provider
-      value={{
-        toggleCompleted,
-        completed,
-        previousRoute,
-        currentRoute,
-        isFromLoading,
-        updateRoute,
-        resetFromLoading,
-      }}
-    >
+    <TransitionContext.Provider value={value}>
       {children}
     </TransitionContext.Provider>
   );
