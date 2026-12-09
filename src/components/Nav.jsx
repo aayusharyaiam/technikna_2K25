@@ -19,17 +19,29 @@ function Nav() {
   const location = useLocation();
   const [profileName, setProfileName] = useState("");
 
-  useEffect(() => window.scrollTo(0, 0), [location.pathname]);
+  // Block body: newer browsers return a Promise from scrollTo, and returning it
+  // from an effect makes React call it as a cleanup and crash on navigation.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   /* ---------- Load profile ---------- */
   useEffect(() => {
+    // Clear the previous account's name on sign-out or account switch.
+    setProfileName("");
     if (!user?.uid) return;
+    let cancelled = false;
     (async () => {
       try {
         const snap = await getDoc(doc(db, "auth", user.uid));
-        if (snap.exists()) setProfileName(snap.data()?.name || "");
-      } catch {}
+        if (!cancelled && snap.exists()) setProfileName(snap.data()?.name || "");
+      } catch {
+        // Fall back to the auth display name / email below.
+      }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [user?.uid]);
 
   const displayName =
